@@ -910,6 +910,37 @@
       .hero-stats { gap: 20px; }
       .stat-num { font-size: 26px; }
     }
+
+    /* ─── VISIT COUNTER ─── */
+    .visit-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 6px 14px;
+      background: rgba(230, 57, 70, 0.08);
+      border: 1px solid rgba(230, 57, 70, 0.25);
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+    .visit-counter .vc-icon { font-size: 14px; }
+    .visit-counter .vc-num {
+      color: var(--accent);
+      font-weight: 800;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .visit-counter .vc-num.loading {
+      animation: vcPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes vcPulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -1134,6 +1165,11 @@
       </div>
     </div>
     <div class="footer-bottom">
+      <div class="visit-counter" title="Personas que han visitado este sitio">
+        <span class="vc-icon">📊</span>
+        <span class="vc-num loading" id="visitCount">···</span>
+        <span>visitas</span>
+      </div>
       <span>© 2025 Ortiz Automotriz — Todos los derechos reservados</span>
       <span>Precios sujetos a cambio sin previo aviso</span>
     </div>
@@ -1145,6 +1181,36 @@
   </a>
 
   <script>
+    // ─── VISIT COUNTER (CounterAPI) ───
+    (function () {
+      const COUNTER_BASE = 'https://api.counterapi.dev/v2/ortiz-automotriz/ortiz-web';
+      const SESSION_KEY = 'ortiz_visit_tracked';
+      const el = document.getElementById('visitCount');
+      if (!el) return;
+
+      // Incrementa una vez por sesión (evita spam con F5)
+      const isNewVisit = !sessionStorage.getItem(SESSION_KEY);
+      if (isNewVisit) sessionStorage.setItem(SESSION_KEY, '1');
+
+      const endpoint = isNewVisit ? `${COUNTER_BASE}/up` : COUNTER_BASE;
+
+      fetch(endpoint, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(json => {
+          if (json && json.data && typeof json.data.up_count === 'number') {
+            el.textContent = json.data.up_count.toLocaleString('es-MX');
+            el.classList.remove('loading');
+          } else {
+            el.textContent = '–';
+            el.classList.remove('loading');
+          }
+        })
+        .catch(() => {
+          el.textContent = '–';
+          el.classList.remove('loading');
+        });
+    })();
+
     // ─── DATA (loaded from autos.json) ───
     let AUTOS = [];
 
